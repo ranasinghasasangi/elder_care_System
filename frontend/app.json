@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Elder Care System",
+    "slug": "elder-care-system",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true
+  }
+}
