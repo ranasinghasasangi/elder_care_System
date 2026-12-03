@@ -8,6 +8,7 @@ import {
   Switch,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
@@ -64,6 +65,8 @@ const titleByRole: Record<RecipientRole, string> = {
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("medication");
+  const { width } = useWindowDimensions();
+  const compactLayout = width < 760;
   const [backendState, setBackendState] = useState<
     "sample" | "connecting" | "connected" | "error"
   >(supabaseConfigured ? "connecting" : "sample");
@@ -82,8 +85,44 @@ export default function App() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.heading}>Elder Care Decision Support</Text>
+      <View style={[styles.appShell, compactLayout && styles.appShellCompact]}>
+        <View style={[styles.sidebar, compactLayout && styles.sidebarCompact]}>
+          <View style={styles.brandBlock}>
+            <View style={styles.brandMark}><Text style={styles.brandMarkText}>EC</Text></View>
+            <View>
+              <Text style={styles.brandTitle}>Elder Care</Text>
+              <Text style={styles.brandSubtitle}>Decision Support</Text>
+            </View>
+          </View>
+          <Text style={styles.menuLabel}>WORKSPACE</Text>
+          <View style={[styles.navItems, compactLayout && styles.navItemsCompact]}>
+            <SidebarButton
+              active={tab === "medication"}
+              icon="01"
+              title="Medication safety"
+              subtitle="Risk & dose tracking"
+              compact={compactLayout}
+              onPress={() => setTab("medication")}
+            />
+            <SidebarButton
+              active={tab === "privacy"}
+              icon="02"
+              title="Clinical privacy"
+              subtitle="Disclosure controls"
+              compact={compactLayout}
+              onPress={() => setTab("privacy")}
+            />
+          </View>
+          {!compactLayout ? (
+            <View style={styles.sidebarNote}>
+              <Text style={styles.sidebarNoteTitle}>Prototype only</Text>
+              <Text style={styles.sidebarNoteText}>Use reviewed clinical workflows for real care.</Text>
+            </View>
+          ) : null}
+        </View>
+        <ScrollView style={styles.mainScroll} contentContainerStyle={styles.container}>
+        <Text style={styles.eyebrow}>{tab === "medication" ? "FUNCTION 01" : "FUNCTION 02"}</Text>
+        <Text style={styles.heading}>{tab === "medication" ? "Medication safety" : "Clinical privacy"}</Text>
         <Text style={styles.subheading}>
           Sample prototype for medication checks and clinical-record privacy. Not a medical
           tool; it does not diagnose, prescribe, or contact emergency services.
@@ -109,19 +148,6 @@ export default function App() {
           </Text>
         </View>
 
-        <View style={styles.tabs}>
-          <TabButton
-            active={tab === "medication"}
-            label="1. Medication"
-            onPress={() => setTab("medication")}
-          />
-          <TabButton
-            active={tab === "privacy"}
-            label="2. Privacy"
-            onPress={() => setTab("privacy")}
-          />
-        </View>
-
         {tab === "medication" ? (
           <MedicationScreen backendState={backendState} />
         ) : (
@@ -132,7 +158,8 @@ export default function App() {
           Sample data only. A pharmacist must review medication evidence. Supabase RLS
           protect audit records, but this prototype is not a validated clinical system.
         </Text>
-      </ScrollView>
+        </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
@@ -427,23 +454,35 @@ async function writeAudit(
   await saveAuditLog(action, result);
 }
 
-function TabButton({
+function SidebarButton({
   active,
-  label,
+  icon,
+  title,
+  subtitle,
+  compact,
   onPress,
 }: {
   active: boolean;
-  label: string;
+  icon: string;
+  title: string;
+  subtitle: string;
+  compact: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
-      accessibilityRole="tab"
+      accessibilityRole="button"
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      style={[styles.tab, active && styles.activeTab]}
+      style={[styles.sidebarButton, compact && styles.sidebarButtonCompact, active && styles.activeSidebarButton]}
     >
-      <Text style={[styles.tabText, active && styles.activeTabText]}>{label}</Text>
+      <View style={[styles.navNumber, active && styles.activeNavNumber]}>
+        <Text style={[styles.navNumberText, active && styles.activeNavNumberText]}>{icon}</Text>
+      </View>
+      <View style={styles.navCopy}>
+        <Text style={[styles.navTitle, active && styles.activeNavTitle]}>{title}</Text>
+        {!compact ? <Text style={[styles.navSubtitle, active && styles.activeNavSubtitle]}>{subtitle}</Text> : null}
+      </View>
     </Pressable>
   );
 }
@@ -545,7 +584,57 @@ function InlineError({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  container: { padding: 18, paddingBottom: 36 },
+  appShell: { flex: 1, flexDirection: "row" },
+  appShellCompact: { flexDirection: "column" },
+  sidebar: {
+    backgroundColor: "#103f4c",
+    borderRightColor: "#28616e",
+    borderRightWidth: 1,
+    padding: 20,
+    width: 280,
+  },
+  sidebarCompact: { borderBottomWidth: 1, borderRightWidth: 0, padding: 14, width: "100%" },
+  brandBlock: { alignItems: "center", flexDirection: "row", gap: 10, marginBottom: 30 },
+  brandMark: {
+    alignItems: "center",
+    backgroundColor: "#d9efe8",
+    borderRadius: 10,
+    height: 40,
+    justifyContent: "center",
+    width: 40,
+  },
+  brandMarkText: { color: "#103f4c", fontSize: 14, fontWeight: "800" },
+  brandTitle: { color: "#ffffff", fontSize: 18, fontWeight: "800" },
+  brandSubtitle: { color: "#b9d6d8", fontSize: 12, marginTop: 1 },
+  menuLabel: { color: "#8fb9bd", fontSize: 11, fontWeight: "800", letterSpacing: 1.2, marginBottom: 10 },
+  navItems: { gap: 8 },
+  navItemsCompact: { flexDirection: "row" },
+  sidebarButton: { alignItems: "center", borderRadius: 12, flexDirection: "row", gap: 10, padding: 12 },
+  sidebarButtonCompact: { flex: 1, padding: 9 },
+  activeSidebarButton: { backgroundColor: "#e0f1ed" },
+  navNumber: {
+    alignItems: "center",
+    borderColor: "#6ca2a8",
+    borderRadius: 8,
+    borderWidth: 1,
+    height: 32,
+    justifyContent: "center",
+    width: 32,
+  },
+  activeNavNumber: { backgroundColor: colors.primary, borderColor: colors.primary },
+  navNumberText: { color: "#d9eeee", fontSize: 11, fontWeight: "800" },
+  activeNavNumberText: { color: "#ffffff" },
+  navCopy: { flex: 1 },
+  navTitle: { color: "#ffffff", fontSize: 15, fontWeight: "700" },
+  activeNavTitle: { color: "#103f4c" },
+  navSubtitle: { color: "#b9d6d8", fontSize: 12, marginTop: 2 },
+  activeNavSubtitle: { color: "#467078" },
+  sidebarNote: { backgroundColor: "#1a5361", borderRadius: 12, marginTop: "auto", padding: 14 },
+  sidebarNoteTitle: { color: "#ffffff", fontSize: 13, fontWeight: "800" },
+  sidebarNoteText: { color: "#c4dcdd", fontSize: 12, lineHeight: 17, marginTop: 5 },
+  mainScroll: { flex: 1 },
+  container: { padding: 28, paddingBottom: 36 },
+  eyebrow: { color: colors.primary, fontSize: 12, fontWeight: "800", letterSpacing: 1.3 },
   heading: { color: colors.ink, fontSize: 28, fontWeight: "700", lineHeight: 34 },
   subheading: { color: colors.muted, fontSize: 16, lineHeight: 23, marginTop: 8 },
   statusBanner: {
